@@ -6,6 +6,7 @@ import { formatMoney, parseMoney } from '../domain/money';
 import { uncoverOverrides, type CloseDecision, type MonthToClose } from '../domain/monthclose';
 import { DEMO_ANCHOR_MONTH, shiftSnapshotMonths } from '../domain/demo';
 import type { LoanLineSuggestion } from '../domain/loanlines';
+import { reviewChanges, type ReviewProposal } from '../domain/review';
 import type {
   Account,
   Allocation,
@@ -921,4 +922,28 @@ export async function deleteEvent(vault: Vault, e: EventFund): Promise<void> {
     for (const d of vault.list('budgetDefaults')) if (d.categoryId === e.categoryId) ops.push({ type: 'delete', store: 'budgetDefaults', id: d.id });
   }
   await vault.write(ops);
+}
+
+/**
+ * Apply a reviewed plan for a budget line (D-119). Returns the undo, which
+ * puts the line's usual amounts and month amounts back exactly as they were.
+ */
+export async function applyLineReview(vault: Vault, categoryId: Id, p: Pick<ReviewProposal, 'monthly' | 'from' | 'exceptions'>): Promise<() => Promise<void>> {
+  const defaults = vault.list('budgetDefaults');
+  const overrides = vault.list('budgetOverrides');
+  const before = { d: defaults.filter((d) => d.categoryId === categoryId), o: overrides.filter((o) => o.categoryId === categoryId) };
+  const ch = reviewChanges(defaults, overrides, categoryId, p, t('review.note'), () => stamp(systemClock, 'manual'));
+  await vault.write([
+    ...ch.put.defaults.map((record): WriteOp => ({ type: 'put', store: 'budgetDefaults', record })),
+    ...ch.put.overrides.map((record): WriteOp => ({ type: 'put', store: 'budgetOverrides', record })),
+    ...ch.remove.overrides.map((id): WriteOp => ({ type: 'delete', store: 'budgetOverrides', id })),
+  ]);
+  return async () => {
+    const ops: WriteOp[] = [];
+    for (const d of vault.list('budgetDefaults')) if (d.categoryId === categoryId && !before.d.some((x) => x.id === d.id)) ops.push({ type: 'delete', store: 'budgetDefaults', id: d.id });
+    for (const o of vault.list('budgetOverrides')) if (o.categoryId === categoryId && !before.o.some((x) => x.id === o.id)) ops.push({ type: 'delete', store: 'budgetOverrides', id: o.id });
+    for (const record of before.d) ops.push({ type: 'put', store: 'budgetDefaults', record });
+    for (const record of before.o) ops.push({ type: 'put', store: 'budgetOverrides', record });
+    await vault.write(ops);
+  };
 }

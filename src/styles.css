@@ -3733,3 +3733,48 @@ main {
   color: var(--ink-text);
   box-shadow: 0 6px 16px color-mix(in srgb, var(--ink) 28%, transparent);
 }
+
+/* Review a line with Claude (D-119). */
+.review-read {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+}
+.review-read p { margin: 0; }
+.review-obs {
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+.review-edit { display: grid; gap: 0.6rem; }
+.review-field {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 10rem);
+  align-items: center;
+  gap: 0.75rem;
+}
+.review-field span { font-weight: 600; }
+.review-field input, .review-field select { width: 100%; text-align: right; }
+.review-sub { margin: 0.4rem 0 0; font-weight: 600; font-size: 0.9rem; }
+.review-months li {
+  display: grid;
+  grid-template-columns: 1fr 7rem auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.review-months input { width: 100%; text-align: right; }
+.review-m { display: grid; }
+.review-m .muted { font-size: 0.8rem; }
+.review-edit .row select { flex: 1; min-width: 0; }
+.review-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.review-table th, .review-table td { padding: 0.35rem 0.25rem; border-bottom: 1px solid var(--border); }
+.review-table thead th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-align: right; }
+.review-table thead th:first-child, .review-table tbody th, .review-table tfoot th { text-align: left; font-weight: 500; }
+.review-table td { text-align: right; }
+.review-table tfoot th, .review-table tfoot td { font-weight: 750; border-bottom: 0; }
+.review-changed td:last-child { color: var(--ink); font-weight: 700; }
+.review-card .row select { flex: 1; min-width: 0; }

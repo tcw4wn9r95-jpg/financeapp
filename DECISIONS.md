@@ -401,3 +401,24 @@ centred at 600px. The centre "+" still overlaps its top edge.
 Since the redesign (D-113) the generic white-card button rule out-ranked `.predict-main`, so
 the inbox's likeliest category rendered as an empty white box (white text on white). The
 button is indigo with white text again, as the one-tap first choice.
+
+## D-119 — Review a spending line with Claude
+
+A fixed or variable spending line can be reviewed with Claude, from the line's dialog in
+Budget ("Review with Claude") or from Insights ("Review a line with Claude", pick a line).
+Claude gets up to 24 months of planned vs spent for that line, the plan for the next 12
+months, and up to 300 of its payments (date, amount, shop or payee with household names,
+IBANs and card numbers removed; the line name with names masked). It answers in a fixed
+JSON shape: a summary, up to five findings, a usual monthly amount from a month on, months
+with their own amount (each with a reason), and its reasoning. The answer is checked:
+non-negative euros, months only from this month to 24 months on.
+
+The proposal is shown as an editable plan (usual amount, from month, own months; add or
+remove months) with its effect on the next 12 months next to the plan as it stands. The
+household can apply it, edit it first, or ask Claude for a change (their edits are passed
+along). Applying sets the usual amount from the chosen month and, from that month on,
+replaces the line's own month amounts with the proposal's (Claude saw them and keeps
+those that still fit); changes of the usual amount already planned for later months stay.
+Month amounts carry the note "Claude review: <reason>". Applying can be undone from the
+toast. Provisions, trips and income are not reviewed: their plan follows from bills,
+trips and pay, not from a monthly amount.

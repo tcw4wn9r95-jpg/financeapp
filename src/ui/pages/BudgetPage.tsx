@@ -18,6 +18,7 @@ import { ReadyToAssign } from '../components/ReadyToAssign';
 import { CloseMonthBanner, MonthStatus } from '../components/CloseMonth';
 import { LoanLinesBanner } from '../components/LoanLines';
 import { MonthOneOffs } from '../components/OneOffs';
+import { LineReviewDialog, reviewable } from '../components/LineReview';
 import { useToast } from '../components/Toast';
 import { useBudgetInput, useBudgetMonth, useDocumentTitle, useSettings, useStore, useVault } from '../hooks';
 import { groupLabel, rolloverLabel } from '../labels';
@@ -218,11 +219,13 @@ function BudgetRow({ category, m, onEdit }: { category: Category; m: CategoryMon
 function AssignDialog({ category, month, m, onClose, onPlan }: { category: Category; month: MonthKey; m: CategoryMonth; onClose: () => void; onPlan: () => void }) {
   // A transaction opened from the list replaces this dialog until it closes (D-85).
   const [opened, setOpened] = useState<Transaction | null>(null);
+  const [reviewing, setReviewing] = useState(false);
   if (opened) return <TransactionDialog tx={opened} onClose={() => setOpened(null)} />;
-  return <AssignForm category={category} month={month} m={m} onClose={onClose} onPlan={onPlan} onOpen={setOpened} />;
+  if (reviewing) return <LineReviewDialog category={category} onClose={onClose} />;
+  return <AssignForm category={category} month={month} m={m} onClose={onClose} onPlan={onPlan} onOpen={setOpened} onReview={() => setReviewing(true)} />;
 }
 
-function AssignForm({ category, month, m, onClose, onPlan, onOpen }: { category: Category; month: MonthKey; m: CategoryMonth; onClose: () => void; onPlan: () => void; onOpen: (tx: Transaction) => void }) {
+function AssignForm({ category, month, m, onClose, onPlan, onOpen, onReview }: { category: Category; month: MonthKey; m: CategoryMonth; onClose: () => void; onPlan: () => void; onOpen: (tx: Transaction) => void; onReview: () => void }) {
   const vault = useVault();
   const notify = useToast();
   const amount = useMoneyInput(m.assigned);
@@ -282,6 +285,11 @@ function AssignForm({ category, month, m, onClose, onPlan, onOpen }: { category:
           {category.groupId !== 'provisions' && category.groupId !== 'events' && !auto && (
             <button type="button" className="button button-quiet" disabled={busy} onClick={onPlan}>
               {t('budget.planAhead')}
+            </button>
+          )}
+          {reviewable(category) && (
+            <button type="button" className="button button-quiet" disabled={busy} onClick={onReview}>
+              ✦ {t('review.button')}
             </button>
           )}
         </div>

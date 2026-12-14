@@ -92,3 +92,44 @@ export async function chatWithClaude(apiKey: string, system: string, messages: r
     throw new ClaudeError('other');
   }
 }
+
+/**
+ * A conversation turn whose answer follows a JSON schema (D-119: reviewing a
+ * budget line). Same key, host and error handling as above.
+ */
+export async function structuredChat(
+  apiKey: string,
+  system: string,
+  messages: readonly ChatMessage[],
+  schema: Record<string, unknown>,
+  opts: { maxTokens?: number; effort?: 'low' | 'medium' | 'high' } = {},
+): Promise<{ raw: unknown; text: string }> {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
+  try {
+    const message = await client.beta.messages
+      .stream({
+        model: CLAUDE_MODEL,
+        max_tokens: opts.maxTokens ?? 8000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        system,
+        output_config: { effort: opts.effort ?? 'medium', format: { type: 'json_schema', schema } },
+        messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      })
+      .finalMessage();
+    if (message.stop_reason === 'refusal') throw new ClaudeError('refusal');
+    const text = message.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+    try {
+      return { raw: JSON.parse(text), text };
+    } catch {
+      throw new ClaudeError('invalid');
+    }
+  } catch (e) {
+    if (e instanceof ClaudeError) throw e;
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ClaudeError('auth');
+    if (e instanceof Anthropic.RateLimitError) throw new ClaudeError('rateLimit');
+    if (e instanceof Anthropic.APIConnectionError) throw new ClaudeError('network');
+    throw new ClaudeError('other');
+  }
+}
