@@ -395,3 +395,9 @@ content showed underneath it on iPhone. It is now docked: full width, flush with
 bottom edge, rounded top corners only, and it extends through the safe-area inset so
 the home-indicator strip is the bar's own background. On wide screens it stays
 centred at 600px. The centre "+" still overlaps its top edge.
+
+## D-118 — Inbox: likely category visible again
+
+Since the redesign (D-113) the generic white-card button rule out-ranked `.predict-main`, so
+the inbox's likeliest category rendered as an empty white box (white text on white). The
+button is indigo with white text again, as the one-tap first choice.

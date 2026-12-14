@@ -3117,7 +3117,7 @@ h2 {
 .button-primary {
   box-shadow: 0 6px 16px color-mix(in srgb, var(--ink) 28%, transparent);
 }
-.button:not(.button-primary):not(.button-quiet):not(.button-danger) {
+.button:not(.button-primary):not(.button-quiet):not(.button-danger):not(.predict-main) {
   border-color: var(--border);
   background: var(--surface);
   box-shadow: var(--shadow);
@@ -3723,4 +3723,13 @@ main {
 }
 main {
   padding-bottom: calc(var(--tabbar) + 2.5rem + env(safe-area-inset-bottom));
+}
+
+/* The likeliest category in the inbox is the one big indigo tap. The white-card
+   button rule of the redesign had turned it white with white text (D-118). */
+.button.predict-main {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ink-text);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--ink) 28%, transparent);
 }
