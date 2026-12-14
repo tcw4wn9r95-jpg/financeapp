@@ -1,3 +1,4 @@
+import { savingsLineId } from '../budgetInput';
 import { useState, type FormEvent } from 'react';
 import { addMonths, monthRange } from '../../domain/dates';
 import { defaultFor } from '../../domain/budget';
@@ -25,6 +26,7 @@ export function CategoriesPage() {
   const sorted = [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
   const income = sorted.filter((c) => c.isIncome);
   const sweepTarget = categories.find((c) => c.id === settings.sweepTargetCategoryId);
+  const savingsLine = savingsLineId(settings, categories);
   const expenseTotal = sorted.filter((c) => !c.isIncome).reduce((s, c) => s + (defaultFor(defaults, c.id, month)?.monthlyAmount ?? 0), 0);
 
   return (
@@ -62,11 +64,15 @@ export function CategoriesPage() {
                       {c.name}
                     </button>
                     <span className="muted">
-                      {c.groupId === 'provisions' || c.groupId === 'events' ? t('categories.keepsShort') : rolloverLabel(c.rolloverMode)}
-                      {c.rolloverMode === 'sweep' && sweepTarget && ` → ${sweepTarget.name}`}
-                      {' · '}
-                      <Money cents={defaultFor(defaults, c.id, month)?.monthlyAmount ?? 0} />
-                      {t('categories.perMonth')}
+                      {c.id === savingsLine ? t('categories.fillsShort') : (
+                        <>
+                          {c.groupId === 'provisions' || c.groupId === 'events' ? t('categories.keepsShort') : rolloverLabel(c.rolloverMode)}
+                          {c.rolloverMode === 'sweep' && sweepTarget && ` → ${sweepTarget.name}`}
+                          {' · '}
+                          <Money cents={defaultFor(defaults, c.id, month)?.monthlyAmount ?? 0} />
+                          {t('categories.perMonth')}
+                        </>
+                      )}
                     </span>
                   </li>
                 ))}
@@ -104,6 +110,7 @@ function CategoryDialog({ existing, preset, onClose }: { existing: Category | un
   const vault = useVault();
   const notify = useToast();
   const settings = useSettings();
+  const savingsLine = savingsLineId(settings, useStore('categories'));
   const [fromMonth, setFromMonth] = useState(() => suggestedFromMonth(vault));
   const [until, setUntil] = useState('');
   const thisMonth = defaultStartMonth(vault);
@@ -160,7 +167,9 @@ function CategoryDialog({ existing, preset, onClose }: { existing: Category | un
             <SelectField label={t('categories.group')} value={groupId} onChange={(e) => setGroupId(e.target.value as CategoryGroup)}>
               {CATEGORY_GROUPS.map((g) => <option key={g} value={g}>{groupLabel(g)}</option>)}
             </SelectField>
-            {groupId === 'provisions' || groupId === 'events' ? (
+            {existing && existing.id === savingsLine && groupId === 'savings' ? (
+              <p className="hint">{t('categories.fillsItself')}</p>
+            ) : groupId === 'provisions' || groupId === 'events' ? (
               <p className="hint">{t('categories.keepsMoney')}</p>
             ) : (
             <fieldset className="radio-list">

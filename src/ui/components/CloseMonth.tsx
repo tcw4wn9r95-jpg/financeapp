@@ -100,6 +100,9 @@ export function CloseMonthDialog({ onClose, only }: { onClose: () => void; only?
   // What each lending line has left once the choices above are taken from it.
   // The line holding free savings lends for the provisions account only when it does not follow its balance.
   const savingsLine = settings.sweepTargetCategoryId && !input.availableTargets?.has(settings.sweepTargetCategoryId) ? settings.sweepTargetCategoryId : undefined;
+  // With a savings line (D-120) unplanned money is always zero: a gap covered "from unplanned" comes out of savings.
+  const residual = input.residualCategoryId;
+  const residualLeft = residual ? (m.sources.find((x) => x.categoryId === residual)?.available ?? 0) : 0;
   const savingsLeft = savingsLine ? (m.sources.find((x) => x.categoryId === savingsLine)?.available ?? 0) : 0;
   const decisions: CloseDecision[] = m.lines.map((l) => toDecision(choice(l.categoryId), l.categoryId, l.short, savingsLine, settings.provisionsAccountId));
   const lent = new Map<string, number>();
@@ -122,7 +125,7 @@ export function CloseMonthDialog({ onClose, only }: { onClose: () => void; only?
   return (
     <Dialog open title={t('close.titleMonth', { month: monthName(m.month) })} onClose={onClose} wide>
       {total > 1 && <p className="muted">{t('close.progress', { left: open.length })}</p>}
-      <p className="hint">{t('close.intro', { next })}</p>
+      <p className="hint">{residual ? t('close.introSavings', { name: name(residual) }) : t('close.intro', { next })}</p>
       <div className="row close-quick">
         <button type="button" className="button button-small" onClick={() => setAll('ready')}>{t('close.allReady')}</button>
         <button type="button" className="button button-small button-quiet" onClick={() => setAll('next')}>{t('close.allNext', { next })}</button>
@@ -137,7 +140,7 @@ export function CloseMonthDialog({ onClose, only }: { onClose: () => void; only?
                 <Money cents={-l.short} />
               </div>
               <select id={id} value={choice(l.categoryId)} onChange={(e) => setChoices((c) => ({ ...c, [key(l.categoryId)]: e.target.value }))}>
-                <option value="ready">{t('close.fromReady', { amount: formatWholeEuros(m.readyToAssign) })}</option>
+                <option value="ready">{residual ? t('close.fromSavingsLine', { name: name(residual), amount: formatWholeEuros(residualLeft) }) : t('close.fromReady', { amount: formatWholeEuros(m.readyToAssign) })}</option>
                 <optgroup label={t('close.fromAccounts')}>
                   {onBudget.map((a) => {
                     const viaSavings = a.id === settings.provisionsAccountId && savingsLine;
@@ -168,8 +171,8 @@ export function CloseMonthDialog({ onClose, only }: { onClose: () => void; only?
         })}
       </ul>
       <p className="split-row close-summary">
-        <span>{t('close.readyAfter', { month: monthName(m.month) })}</span>
-        <strong><Money cents={m.readyToAssign - fromReady} /></strong>
+        <span>{residual ? t('close.savingsAfter', { name: name(residual), month: monthName(m.month) }) : t('close.readyAfter', { month: monthName(m.month) })}</span>
+        <strong><Money cents={(residual ? residualLeft : m.readyToAssign) - fromReady} /></strong>
       </p>
       {overLent && <p className="error" role="alert">⚠ {t('close.overLent')}</p>}
       <div className="row">

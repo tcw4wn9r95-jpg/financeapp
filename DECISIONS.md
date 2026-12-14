@@ -422,3 +422,19 @@ those that still fit); changes of the usual amount already planned for later mon
 Month amounts carry the note "Claude review: <reason>". Applying can be undone from the
 toast. Provisions, trips and income are not reviewed: their plan follows from bills,
 trips and pay, not from a monthly amount.
+
+## D-120 — Savings fill themselves and sit apart from monthly expenses
+
+The savings line (the line leftovers go to, else the first savings line, e.g. Emergency
+fund) is no longer planned. Each month it takes whatever money no other line holds: income
+not planned, leftovers returned by spending lines, minus overspending not covered. Unplanned
+money (Ready to assign) therefore ends every month at zero, and the line keeps its money
+from month to month, below zero too. Its usual amounts and month amounts are ignored. This
+replaces free savings (D-75), whose switch is hidden while there is a savings line.
+
+On Budget, savings leave the expense sections and get their own section at the end: what
+the plan leaves for savings this month (the net cash flow, after any other savings line
+such as a pension plan, which stays a planned line listed under it), what the statements
+added so far, and what the line holds. The month card no longer shows unplanned money.
+Closing a month covers gaps from the savings line by default. In Categories the line shows
+"Fills itself" with no rollover choice.

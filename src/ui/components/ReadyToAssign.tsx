@@ -93,6 +93,8 @@ export function ReadyToAssign({ month, compact = false }: { month: BudgetMonth; 
           {t('flow.bank', { net: formatMoney(flow.net, { plusSign: true }), in: formatWholeEuros(flow.in), out: formatWholeEuros(flow.out) })}
         </p>
         )}
+        {/* With a savings line, unplanned money always goes to savings (D-120): nothing to show. */}
+        {!input.residualCategoryId && (
         <details className="rta-unplanned" open={unplannedOpen}>
           <summary
             onClick={(e) => {
@@ -140,6 +142,7 @@ export function ReadyToAssign({ month, compact = false }: { month: BudgetMonth; 
           </button>
         </p>
         </details>
+        )}
       </section>
       {/* Outside the card: on the dashboard the card sits inside a link. */}
       {explain && createPortal(<ReadyExplainDialog month={month.month} onClose={() => setExplain(false)} />, document.body)}

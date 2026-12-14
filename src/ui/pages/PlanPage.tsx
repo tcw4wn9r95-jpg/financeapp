@@ -283,6 +283,7 @@ export function ProvisionsMoveCard() {
   const events = useStore('events');
   const categories = useStore('categories');
   const summary = useBuckets();
+  const budgetInput = useBudgetInput();
   const savings = accounts.filter((a) => !a.closedAt && a.type !== 'loan' && a.type !== 'card');
   const accountId = settings.provisionsAccountId;
   const account = accounts.find((a) => a.id === accountId);
@@ -335,7 +336,8 @@ export function ProvisionsMoveCard() {
           <details className="move-settings">
             <summary>{t('move.settings', { name: account.name })}</summary>
             {accountSelect}
-            {settings.sweepTargetCategoryId && (
+            {/* Free savings (D-75) give way to the savings line that takes what is left (D-120). */}
+            {settings.sweepTargetCategoryId && !budgetInput.residualCategoryId && (
               <label className="check">
                 <input
                   type="checkbox"
@@ -364,6 +366,7 @@ function Provisions() {
   const month = currentMonth();
   const today = todayIso();
   const summary = useBuckets();
+  const budgetInput = useBudgetInput();
   const all = provisions.map((p) => provisionStatus(p, input, month, today)).sort((a, b) => a.nextDue.localeCompare(b.nextDue));
   // A one-off bill whose date has passed and that needs nothing more is finished.
   const finished = (r: (typeof all)[number]) => !parseRecurrence(r.provision.recurrence) && r.nextDue < today && (summary.views.get(r.provision.categoryId)?.claim ?? 0) === 0;

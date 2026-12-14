@@ -47,10 +47,22 @@ export function buildBudgetInput(s: BudgetSources): BudgetInput {
     // A provision that holds its next bill stops taking money (D-114).
     ...(s.provisions.length ? { nextBills: nextBills(s.provisions, s.settings.budgetStartMonth, addMonths(currentMonth(), 36)) } : {}),
   };
+  // The savings line takes whatever is not planned (D-120); it replaces free savings (D-75).
+  const residual = savingsLineId(s.settings, s.categories);
+  if (residual) return { ...base, residualCategoryId: residual };
   const savingsId = s.settings.sweepTargetCategoryId;
   const accountId = s.settings.provisionsAccountId;
   if (!accountId || !savingsId || s.settings.freeSavingsAuto === false) return base;
   if (!s.categories.some((c) => c.id === savingsId && !c.isIncome && !c.archivedAt)) return base;
   const free = freeSavingsByMonth(base, s.provisions, s.events, accountId, currentMonth());
   return { ...base, availableTargets: new Map([[savingsId, free]]) };
+}
+
+/**
+ * The savings line (D-120): the line that collects leftovers, when it is a
+ * savings line, else the first savings line. Undefined when there is none.
+ */
+export function savingsLineId(settings: Pick<Settings, 'sweepTargetCategoryId'>, categories: readonly Category[]): Id | undefined {
+  const savings = categories.filter((c) => c.groupId === 'savings' && !c.isIncome && !c.archivedAt).sort((a, b) => a.sortOrder - b.sortOrder);
+  return savings.find((c) => c.id === settings.sweepTargetCategoryId)?.id ?? savings[0]?.id;
 }

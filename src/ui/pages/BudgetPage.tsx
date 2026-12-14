@@ -4,6 +4,7 @@ import { addMonths, compareMonths, currentMonth, formatDate, isMonthKey, monthOf
 import { transferRows } from '../../domain/flows';
 import { formatMoney, formatMoneyInput, parseMoney } from '../../domain/money';
 import { heldPlan, parseRecurrence } from '../../domain/plan';
+import { monthCashPlan } from '../../domain/forecast';
 import type { Category, CategoryGroup, MonthKey, Provision, Transaction } from '../../domain/types';
 import { monthName, t } from '../../i18n';
 import { backdateToStart, removeDefault, saveMonthPlan, saveSettings, resetOverride, setDefaultFrom, setOverride, setProvisionHeld } from '../actions';
@@ -144,6 +145,7 @@ export function BudgetPage() {
             );
           })}
           <MonthOneOffs month={month} />
+          <SavingsSection month={month} budget={budget} onEdit={setEditing} />
         </>
       )}
       {editing && budget && (
@@ -167,7 +169,7 @@ export function BudgetPage() {
 function BudgetRow({ category, m, onEdit }: { category: Category; m: CategoryMonth; onEdit: () => void }) {
   // Planning first (D-110): the line shows what was planned; spent and the gap to the plan under it.
   // Provisions and trips also show what they hold, since bills are paid from it.
-  const saving = category.groupId === 'provisions' || category.groupId === 'events';
+  const saving = category.groupId === 'provisions' || category.groupId === 'events' || category.groupId === 'savings';
   const spent = -m.activity;
   const gap = spent - m.assigned;
   const over = !saving && spent > 0 && gap > 0;
@@ -406,7 +408,8 @@ function ProvisionHeld({ provision, month, m, onDone }: { provision: Provision; 
 }
 
 /** Budget order (D-76): income first, then fixed, variable, provisions; the rest after. */
-const BUDGET_ORDER: readonly CategoryGroup[] = ['fixed', 'variable', 'provisions', 'events', 'savings', 'investments'];
+// Savings are not a monthly expense: they get their own section below (D-120).
+const BUDGET_ORDER: readonly CategoryGroup[] = ['fixed', 'variable', 'provisions', 'events', 'investments'];
 
 /** Income on top: what each income line is expected to bring this month and what came in (D-76). */
 function IncomeSection({ month, budget, onPlan }: { month: MonthKey; budget: BudgetMonth; onPlan: (c: Category) => void }) {
@@ -650,5 +653,65 @@ function IncomeMonthDialog({ month, total, onClose }: { month: MonthKey; total: 
       <p className="hint">{t('budget.incomeHow')}</p>
       <div className="row"><button type="button" className="button button-quiet" onClick={onClose}>{t('common.close')}</button></div>
     </Dialog>
+  );
+}
+
+/**
+ * Savings, apart from the monthly expenses (D-120): nothing to plan. Whatever
+ * the lines above do not use or set aside goes to the savings line: what the
+ * plan leaves this month, what statements added, and what it holds. Other
+ * savings lines, if any, are listed under it with what they hold.
+ */
+function SavingsSection({ month, budget, onEdit }: { month: MonthKey; budget: BudgetMonth; onEdit: (c: Category) => void }) {
+  const input = useBudgetInput();
+  const categories = useStore('categories');
+  const savings = categories.filter((c) => c.groupId === 'savings' && !c.isIncome && !c.archivedAt).sort((a, b) => a.sortOrder - b.sortOrder);
+  const line = savings.find((c) => c.id === input.residualCategoryId);
+  const others = savings.filter((c) => c !== line);
+  const plan = useMemo(
+    () => monthCashPlan(input, month, 'plan', (id) => budget.categories.get(id)?.assigned, (id) => budget.incomeByCategory.get(id) ?? 0, currentMonth()),
+    [input, month, budget],
+  );
+  if (!line && others.length === 0) return null;
+  // The net cash flow is what is left for all savings; other savings lines (a pension plan) take their part first.
+  const toOthers = others.reduce((sum, c) => sum + Math.max(0, budget.categories.get(c.id)?.assigned ?? 0), 0);
+  const m = line ? budget.categories.get(line.id) : undefined;
+  const now = currentMonth();
+  const seen = compareMonths(month, now) <= 0;
+  return (
+    <section className="group kind-savings savings-section" aria-labelledby="g-savings">
+      <div className="group-head">
+        <h2 id="g-savings">{groupLabel('savings')}</h2>
+      </div>
+      {line && m && (
+        <div className="card savings-card">
+          <p className="savings-name">{line.name}</p>
+          <p className="hint">{t('savings.how')}</p>
+          <ul className="plain-list facts">
+            <li className="split-row"><span>{t('savings.planned', { month: monthName(month) })}</span><strong><Money cents={plan.net - toOthers} plusSign /></strong></li>
+            {toOthers > 0 && <li className="hint savings-note">{t('savings.afterOthers', { amount: formatMoney(toOthers), names: others.map((c) => c.name).join(', ') })}</li>}
+            {seen && (
+              <li className="split-row">
+                <span>{month === now ? t('savings.addedSoFar') : t('savings.added', { month: monthName(month) })}</span>
+                <Money cents={m.assigned + m.covered} plusSign />
+              </li>
+            )}
+            {m.activity !== 0 && <li className="split-row"><span>{t('savings.used')}</span><Money cents={m.activity} plusSign /></li>}
+            {seen && (
+              <li className="split-row savings-total">
+                <strong>{month === now ? t('savings.holdsNow') : t('savings.holdsEnd', { month: monthName(month) })}</strong>
+                <strong><Money cents={m.available} /></strong>
+              </li>
+            )}
+          </ul>
+          {seen && month === now && <p className="hint">{t('savings.soFarHint')}</p>}
+        </div>
+      )}
+      {others.length > 0 && (
+        <ul className="rows">
+          {others.map((c) => <BudgetRow key={c.id} category={c} m={budget.categories.get(c.id)!} onEdit={() => onEdit(c)} />)}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -48,6 +48,13 @@ export interface BudgetInput {
   transactions: readonly Transaction[];
   allocations: readonly Allocation[];
   sweepTargetCategoryId?: Id;
+  /**
+   * The savings line (D-120): it is never planned. Each month it takes whatever
+   * money no other line holds (income not planned, leftovers returned, minus
+   * overspending), so unplanned money ends every month at zero. It keeps its
+   * money from month to month, below zero too.
+   */
+  residualCategoryId?: Id;
   /** Categories budgeted by a plan of dated parts (trips) instead of defaults (D-54). */
   plans?: ReadonlyMap<Id, readonly PlanPart[]>;
   /**
@@ -317,6 +324,7 @@ export function computeBudget(input: BudgetInput, throughMonth: MonthKey): Budge
       ? input.sweepTargetCategoryId
       : undefined;
 
+  const residual = input.residualCategoryId && expenseIds.has(input.residualCategoryId) ? input.residualCategoryId : undefined;
   const plans = input.plans ?? new Map<Id, readonly PlanPart[]>();
   const partSpend = planSpending(input, plans);
   const partAssigned = new Map<string, Cents>();
@@ -345,6 +353,7 @@ export function computeBudget(input: BudgetInput, throughMonth: MonthKey): Budge
     let activityTotal = 0;
 
     for (const c of expense) {
+      if (c.id === residual) continue;
       const plan = plans.get(c.id);
       const ovr = overrideFor(input.overrides, c.id, month);
       let defaultAmount = 0;
@@ -419,6 +428,20 @@ export function computeBudget(input: BudgetInput, throughMonth: MonthKey): Budge
     }
 
     ready += openingFunds(input.accounts, month, input.startMonth) + act.income + act.uncategorised + act.transit + act.offBudget + act.adjustments + returned + overspent - assignedTotal - coveredTotal;
+    if (residual) {
+      // The savings line takes what is left (D-120).
+      const carryIn = carry.get(residual) ?? 0;
+      const catActivity = act.byCategory.get(residual) ?? 0;
+      const covered = coveredIn.get(`${month}|${residual}`) ?? 0;
+      const assigned = ready - covered;
+      const available = carryIn + assigned + covered + catActivity;
+      ready -= assigned + covered;
+      assignedTotal += assigned;
+      coveredTotal += covered;
+      activityTotal += catActivity;
+      if (available !== 0) nextCarry.set(residual, (nextCarry.get(residual) ?? 0) + available);
+      cats.set(residual, { categoryId: residual, defaultAmount: 0, assigned, covered, carryIn, activity: catActivity, available, rolledOver: available, returnedToReady: 0, sweptOut: 0, uncovered: 0 });
+    }
     assertCents(ready);
     result.push({
       month,

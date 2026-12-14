@@ -3778,3 +3778,20 @@ main {
 .review-table tfoot th, .review-table tfoot td { font-weight: 750; border-bottom: 0; }
 .review-changed td:last-child { color: var(--ink); font-weight: 700; }
 .review-card .row select { flex: 1; min-width: 0; }
+
+/* Savings apart from the monthly expenses (D-120): one tinted card, no plan. */
+.savings-section { margin-top: 1.75rem; }
+.savings-card {
+  background: var(--g-savings-bg);
+  border: 1px solid color-mix(in srgb, var(--g-savings) 30%, transparent);
+  box-shadow: none;
+}
+.savings-name {
+  margin: 0 0 0.25rem;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+.savings-card .facts { margin-top: 0.5rem; }
+.savings-card .savings-total { border-top: 1px solid color-mix(in srgb, var(--g-savings) 30%, transparent); padding-top: 0.5rem; }
+.savings-card .savings-note { margin: -0.35rem 0 0.25rem; }
